@@ -1,0 +1,254 @@
+title GEM HOLLOW
+const UP 0
+const DOWN 1
+const LEFT 2
+const RIGHT 3
+const WALL 10
+reg px py ex ey gx gy nx ny hit k wait slow tick score sx sy step r
+track C4:180 -:60 E4:180 -:60 G4:180 -:60 E4:180 -:60 A3:180 -:60 C4:180 -:60 E4:180 -:60 C4:180 -:60
+sprite PLAYER
+..6666..
+.666666.
+66d66d66
+66666666
+66666666
+6.6666.6
+.6....6.
+66....66
+sprite GHOST
+..3333..
+.333333.
+3dd33dd3
+3dc33dc3
+33333333
+33333333
+33333333
+3.3..3.3
+sprite GEM
+...77...
+..7dd7..
+.7d7777.
+7d777777
+77777778
+.777778.
+..7778..
+...78...
+tilemap 10 20
+..........
+.aa....aa.
+.a......a.
+.....aa...
+..a..aa...
+..a.......
+.......aa.
+.aaa......
+..........
+....aa..a.
+.a......a.
+.a..aaa...
+..........
+.aa....aa.
+......a...
+..a...a...
+..a.......
+.....aaa..
+.a......a.
+..........
+start:
+    mov px 0
+    mov py 19
+    mov ex 9
+    mov ey 0
+    mov slow 22
+    mov score 0
+    music 0
+    call place
+loop:
+    call steer
+    call chase
+    call caught
+    jne px gx draw
+    jne py gy draw
+    add score 10
+    beep 988 70
+    call place
+    jle slow 7 draw
+    sub slow 1
+draw:
+    cls 0
+    board
+    map
+    mov sx gx
+    mov sy gy
+    call screen
+    spr sx sy GEM
+    mov sx px
+    mov sy py
+    call screen
+    spr sx sy PLAYER
+    mov sx ex
+    mov sy ey
+    call screen
+    spr sx sy GHOST
+    text 176 30 "GEM HOLLOW" 7
+    text 176 60 "SCORE" 11
+    num 212 60 score 2
+    text 176 90 "ARROWS MOVE" 10
+    text 176 104 "GRAB THE GEMS" 10
+    text 176 118 "DODGE THE GHOST" 10
+    frame
+    jmp loop
+
+screen:
+    mul sx 11
+    add sx 41
+    mul sy 11
+    add sy 11
+    ret
+
+steer:
+    jle wait 0 ready
+    sub wait 1
+ready:
+    mov nx px
+    mov ny py
+    mov step 0
+    press k UP
+    jne k 0 goup
+    press k DOWN
+    jne k 0 godown
+    press k LEFT
+    jne k 0 goleft
+    press k RIGHT
+    jne k 0 goright
+    jgt wait 0 stay
+    key k UP
+    jne k 0 goup
+    key k DOWN
+    jne k 0 godown
+    key k LEFT
+    jne k 0 goleft
+    key k RIGHT
+    jne k 0 goright
+    ret
+goup:
+    sub ny 1
+    jmp move
+godown:
+    add ny 1
+    jmp move
+goleft:
+    sub nx 1
+    jmp move
+goright:
+    add nx 1
+move:
+    mov wait 8
+    call solid
+    jne hit 0 stay
+    mov px nx
+    mov py ny
+    call caught
+stay:
+    ret
+
+solid:
+    mov hit 1
+    jlt nx 0 known
+    jge nx 10 known
+    jlt ny 0 known
+    jge ny 20 known
+    mget hit nx ny
+known:
+    ret
+
+chase:
+    add tick 1
+    jlt tick slow still
+    mov tick 0
+    rnd r 5
+    jeq r 0 wander
+    rnd r 2
+    jeq r 0 vertical
+    call across
+    jeq hit 0 take
+    call along
+    jeq hit 0 take
+    jmp wander
+vertical:
+    call along
+    jeq hit 0 take
+    call across
+    jeq hit 0 take
+wander:
+    mov nx ex
+    mov ny ey
+    rnd r 4
+    jeq r 0 w0
+    jeq r 1 w1
+    jeq r 2 w2
+    add nx 1
+    jmp check
+w0:
+    sub ny 1
+    jmp check
+w1:
+    add ny 1
+    jmp check
+w2:
+    sub nx 1
+check:
+    call solid
+    jne hit 0 still
+take:
+    mov ex nx
+    mov ey ny
+still:
+    ret
+
+across:
+    mov nx ex
+    mov ny ey
+    mov hit 1
+    jeq px ex aend
+    jlt px ex aleft
+    add nx 1
+    jmp atest
+aleft:
+    sub nx 1
+atest:
+    call solid
+aend:
+    ret
+
+along:
+    mov nx ex
+    mov ny ey
+    mov hit 1
+    jeq py ey lend
+    jlt py ey lup
+    add ny 1
+    jmp ltest
+lup:
+    sub ny 1
+ltest:
+    call solid
+lend:
+    ret
+
+caught:
+    jne px ex safe
+    jne py ey safe
+    over score
+safe:
+    ret
+
+place:
+    rnd gx 10
+    rnd gy 20
+    mget hit gx gy
+    jne hit 0 place
+    jne gx px placed
+    jeq gy py place
+placed:
+    ret
